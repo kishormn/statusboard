@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>StatusBoard — Live System Status &amp; Outage Communications</title>
+    <meta
+      name="description"
+      content="Real-time system status notification platform with live Google Sheets audit logging, Admin Outage Console, and ID Admin credential management."
+    />
+    <meta name="theme-color" content="#f7f5f0" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="paper-grain" aria-hidden="true"></div>
+
+    <!-- Compact Sticky Top Navigation -->
+    <header class="site-header" id="site-header">
+      <div class="header-inner">
+        <a href="#/status" class="brand" id="brand-link" aria-label="StatusBoard Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none">
+              <path
+                d="M3 15H8.5L11.5 7L15.5 21L18.5 12.5L20.5 15H25"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">StatusBoard</span>
+            <span class="brand-sub" id="header-health-tag">Live Telemetry</span>
+          </span>
+        </a>
+
+        <!-- Kinetic 3-Page Pill Switcher (Status <-> Admin <-> ID Admin) -->
+        <nav class="page-switcher" aria-label="Primary views" id="page-switcher">
+          <div class="switcher-track switcher-track-3" role="tablist" aria-label="Application consoles">
+            <div class="switcher-thumb" id="switcher-thumb" aria-hidden="true"></div>
+            <button
+              type="button"
+              role="tab"
+              id="nav-status-btn"
+              class="switcher-btn"
+              data-route="status"
+              aria-selected="true"
+            >
+              <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-width="1.6" />
+                <path
+                  d="M6.2 10.5H8.3L9.5 7.2L11.1 12.8L12.3 9.5L13.2 10.5H14"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>Status</span>
+              <span class="nav-count" id="nav-active-count" aria-label="Active outages">0</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="nav-admin-btn"
+              class="switcher-btn"
+              data-route="admin"
+              aria-selected="false"
+            >
+              <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M4 6H16M4 10H16M4 14H11"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
+                <circle cx="14.5" cy="14" r="2.2" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+              <span>Admin</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="nav-idadmin-btn"
+              class="switcher-btn"
+              data-route="id-admin"
+              aria-selected="false"
+            >
+              <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M10 3L15.5 5.3V9.7C15.5 13.2 13.1 16 10 17C6.9 16 4.5 13.2 4.5 9.7V5.3L10 3Z"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linejoin="round"
+                />
+                <circle cx="10" cy="9.4" r="1.5" stroke="currentColor" stroke-width="1.5" />
+                <path d="M10 11V13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+              <span>ID Admin</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle-btn"
+            aria-label="Switch to dark theme"
+            title="Toggle appearance"
+          >
+            <svg class="theme-icon theme-icon-sun" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="3.5" stroke="currentColor" stroke-width="1.6" />
+              <path
+                d="M10 2.5V4.2M10 15.8V17.5M17.5 10H15.8M4.2 10H2.5M15.3 4.7L14.1 5.9M5.9 14.1L4.7 15.3M15.3 15.3L14.1 14.1M5.9 5.9L4.7 4.7"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              />
+            </svg>
+            <svg class="theme-icon theme-icon-moon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path
+                d="M16.2 12.6A6.8 6.8 0 0 1 7.4 3.8a6.8 6.8 0 1 0 8.8 8.8Z"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Page Container -->
+    <main id="app-main" class="app-main" tabindex="-1"></main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-meta">
+          <span class="footer-dot" id="footer-sync-dot" aria-hidden="true"></span>
+          <span>Google Sheets live audit sync</span>
+          <span class="footer-sep" aria-hidden="true">/</span>
+          <span id="footer-last-sync">Synced just now</span>
+        </div>
+        <div class="footer-links">
+          <button type="button" class="text-link-btn" id="footer-switch-link">
+            Open Admin Console &rarr;
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- ============================================================
+         DIALOG 1: Customer Outage Detail Sheet (Page 1)
+         ============================================================ -->
+    <dialog
+      id="incident-detail-dialog"
+      class="sheet-dialog detail-dialog"
+      closedby="any"
+      aria-labelledby="detail-dialog-title"
+    >
+      <div class="sheet-drag-bar" aria-hidden="true"><span></span></div>
+      <div class="dialog-shell" id="detail-dialog-content"></div>
+    </dialog>
+
+    <!-- ============================================================
+         DIALOG 2: Admin Add / Edit Outage Composer (Page 2)
+         ============================================================ -->
+    <dialog
+      id="incident-editor-dialog"
+      class="sheet-dialog editor-dialog"
+      closedby="any"
+      aria-labelledby="editor-dialog-title"
+    >
+      <div class="sheet-drag-bar" aria-hidden="true"><span></span></div>
+      <div class="dialog-shell">
+        <header class="dialog-header">
+          <div class="dialog-header-copy">
+            <span class="mono-eyebrow" id="editor-eyebrow">NEW OUTAGE</span>
+            <h1 class="dialog-title" id="editor-dialog-title">Declare Active Outage</h1>
+          </div>
+          <button
+            type="button"
+            class="close-icon-btn"
+            id="editor-close-btn"
+            aria-label="Close outage editor"
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </header>
+
+        <form id="incident-editor-form" class="editor-layout" novalidate>
+          <input type="hidden" id="editor-incident-id" name="id" value="" />
+
+          <div class="editor-fields">
+            <div class="form-field">
+              <label for="outage-title">Outage headline</label>
+              <span id="outage-title-hint" class="field-hint">
+                Short, clear summary customers will see first (logged automatically to Google Sheets).
+              </span>
+              <input
+                type="text"
+                id="outage-title"
+                name="title"
+                required
+                minlength="4"
+                maxlength="120"
+                placeholder="e.g., Elevated checkout latency in US-East"
+                aria-describedby="outage-title-hint"
+                data-error="outage-title-error"
+                autocomplete="off"
+                autofocus
+              />
+              <div id="outage-title-error" class="field-error">
+                <span role="img" aria-label="Error">!</span> Please enter an outage headline (at least 4 characters).
+              </div>
+            </div>
+
+            <div class="editor-two-col">
+              <fieldset class="form-fieldset">
+                <legend>Severity level</legend>
+                <div class="severity-picker" role="radiogroup" aria-label="Severity level">
+                  <label class="sev-option" data-severity="minor">
+                    <input type="radio" name="severity" value="minor" />
+                    <span class="sev-card">
+                      <span class="sev-swatch"></span>
+                      <span class="sev-label">Minor</span>
+                      <span class="sev-desc">Degraded</span>
+                    </span>
+                  </label>
+                  <label class="sev-option" data-severity="major">
+                    <input type="radio" name="severity" value="major" checked />
+                    <span class="sev-card">
+                      <span class="sev-swatch"></span>
+                      <span class="sev-label">Major</span>
+                      <span class="sev-desc">Disruption</span>
+                    </span>
+                  </label>
+                  <label class="sev-option" data-severity="critical">
+                    <input type="radio" name="severity" value="critical" />
+                    <span class="sev-card">
+                      <span class="sev-swatch"></span>
+                      <span class="sev-label">Critical</span>
+                      <span class="sev-desc">Full outage</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset class="form-fieldset">
+                <legend>Current stage</legend>
+                <div class="stage-picker" role="radiogroup" aria-label="Outage stage">
+                  <label class="stage-option">
+                    <input type="radio" name="stage" value="investigating" checked />
+                    <span>Investigating</span>
+                  </label>
+                  <label class="stage-option">
+                    <input type="radio" name="stage" value="identified" />
+                    <span>Identified</span>
+                  </label>
+                  <label class="stage-option">
+                    <input type="radio" name="stage" value="monitoring" />
+                    <span>Monitoring</span>
+                  </label>
+                </div>
+              </fieldset>
+            </div>
+
+            <div class="form-field">
+              <label for="custom-service-input">Affected systems</label>
+              <span class="field-hint">Select one or more systems impacted by this outage.</span>
+              <div class="service-chip-grid" id="editor-service-chips" role="group" aria-label="Affected systems"></div>
+              <div class="custom-service-row">
+                <input
+                  type="text"
+                  id="custom-service-input"
+                  placeholder="Add custom system (e.g., Mobile Push)"
+                  maxlength="40"
+                  autocomplete="off"
+                />
+                <button type="button" class="btn btn-subtle" id="add-custom-service-btn">
+                  + Add
+                </button>
+              </div>
+              <div id="services-error" class="field-error" hidden>
+                <span role="img" aria-label="Error">!</span> Select at least one affected system.
+              </div>
+            </div>
+
+            <div class="form-field">
+              <div class="label-row">
+                <label for="outage-status-msg">Customer status update</label>
+                <span class="char-counter" id="status-msg-counter">0 / 600</span>
+              </div>
+              <span id="outage-status-hint" class="field-hint">
+                Displayed directly when customers click this outage on the Status Page.
+              </span>
+              <div class="template-chips" id="status-template-chips" aria-label="Quick status templates">
+                <button
+                  type="button"
+                  class="template-chip"
+                  data-template="We are actively investigating reports of degraded performance and elevated error rates. Our engineering team is pinpointing the root cause and will share another update within 15 minutes."
+                >
+                  Investigating template
+                </button>
+                <button
+                  type="button"
+                  class="template-chip"
+                  data-template="We have identified the underlying cause of this disruption and are actively deploying a mitigation across affected regions. Customer impact is expected to subside shortly."
+                >
+                  Identified template
+                </button>
+                <button
+                  type="button"
+                  class="template-chip"
+                  data-template="A fix has been rolled out and service metrics are recovering steadily. We are closely monitoring error rates and latency before declaring full resolution."
+                >
+                  Monitoring template
+                </button>
+              </div>
+              <textarea
+                id="outage-status-msg"
+                name="statusMessage"
+                rows="4"
+                required
+                minlength="10"
+                maxlength="600"
+                placeholder="Write a transparent update explaining what customers are experiencing and what your team is doing..."
+                aria-describedby="outage-status-hint"
+                data-error="outage-status-error"
+              ></textarea>
+              <div id="outage-status-error" class="field-error">
+                <span role="img" aria-label="Error">!</span> Please write a status update for customers (at least 10 characters).
+              </div>
+            </div>
+
+            <div class="editor-two-col">
+              <div class="form-field">
+                <label for="outage-author">Updated by</label>
+                <input
+                  type="text"
+                  id="outage-author"
+                  name="author"
+                  value="Incident Commander"
+                  maxlength="60"
+                  required
+                  data-error="outage-author-error"
+                />
+                <div id="outage-author-error" class="field-error">
+                  <span role="img" aria-label="Error">!</span> Enter the admin name or team publishing this status.
+                </div>
+              </div>
+
+              <div class="form-field timeline-mode-field" id="timeline-mode-wrap" hidden>
+                <label class="checkbox-card" for="append-timeline-check">
+                  <input type="checkbox" id="append-timeline-check" name="appendUpdate" checked />
+                  <span class="checkbox-copy">
+                    <strong>Append as new timeline entry</strong>
+                    <span>Keeps previous updates visible in customer history.</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <aside class="editor-preview-pane" aria-label="Live customer preview">
+            <div class="preview-header">
+              <span class="mono-eyebrow">CUSTOMER PREVIEW</span>
+              <span class="preview-pill">Live</span>
+            </div>
+            <div class="preview-card-mount" id="editor-live-preview"></div>
+          </aside>
+
+          <div class="unsaved-guard" id="editor-unsaved-guard" aria-live="polite">
+            <span id="unsaved-guard-msg">You have unsaved edits. Discard changes?</span>
+            <div class="unsaved-guard-actions">
+              <button type="button" class="btn btn-danger-ghost" id="editor-discard-btn" aria-describedby="unsaved-guard-msg">
+                Discard
+              </button>
+              <button type="button" class="btn btn-subtle" id="editor-keep-btn">
+                Keep editing
+              </button>
+            </div>
+          </div>
+
+          <footer class="dialog-footer">
+            <button type="button" class="btn btn-ghost" id="editor-cancel-btn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="editor-submit-btn">
+              <span class="btn-label">Publish Outage</span>
+            </button>
+          </footer>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- ============================================================
+         DIALOG 3: Close / Resolve Outage Confirmation (Page 2)
+         ============================================================ -->
+    <dialog
+      id="close-outage-dialog"
+      class="sheet-dialog compact-dialog"
+      closedby="any"
+      aria-labelledby="close-dialog-title"
+    >
+      <div class="sheet-drag-bar" aria-hidden="true"><span></span></div>
+      <div class="dialog-shell">
+        <header class="dialog-header">
+          <div class="dialog-header-copy">
+            <span class="mono-eyebrow" id="close-dialog-eyebrow">RESOLVE OUTAGE</span>
+            <h1 class="dialog-title" id="close-dialog-title">Close prevailing outage</h1>
+          </div>
+          <button type="button" class="close-icon-btn" id="close-modal-x-btn" aria-label="Cancel closing outage">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </header>
+
+        <form id="close-outage-form" class="compact-form" novalidate>
+          <input type="hidden" id="close-incident-id" value="" />
+          <p class="dialog-lead" id="close-incident-summary"></p>
+
+          <div class="form-field">
+            <label for="resolution-note">Final customer resolution note</label>
+            <span id="resolution-hint" class="field-hint">
+              Logged to Google Sheets and shown to customers in resolved outage history.
+            </span>
+            <textarea
+              id="resolution-note"
+              rows="3"
+              required
+              minlength="6"
+              maxlength="400"
+              aria-describedby="resolution-hint"
+              data-error="resolution-note-error"
+              autofocus
+            >Service has been fully restored and all systems are operating normally. Thank you for your patience.</textarea>
+            <div id="resolution-note-error" class="field-error">
+              <span role="img" aria-label="Error">!</span> Please enter a brief resolution summary (at least 6 characters).
+            </div>
+          </div>
+
+          <footer class="dialog-footer">
+            <button type="button" class="btn btn-ghost" id="close-cancel-btn">Cancel</button>
+            <button type="submit" class="btn btn-resolve" id="close-confirm-btn">
+              Mark Resolved &amp; Close
+            </button>
+          </footer>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- ============================================================
+         DIALOG 4: Delete Outage Confirmation (Page 2)
+         ============================================================ -->
+    <dialog
+      id="delete-outage-dialog"
+      class="sheet-dialog compact-dialog"
+      closedby="any"
+      aria-labelledby="delete-dialog-title"
+    >
+      <div class="sheet-drag-bar" aria-hidden="true"><span></span></div>
+      <div class="dialog-shell">
+        <header class="dialog-header">
+          <div class="dialog-header-copy">
+            <span class="mono-eyebrow">PERMANENT ACTION</span>
+            <h1 class="dialog-title" id="delete-dialog-title">Delete outage record?</h1>
+          </div>
+        </header>
+        <p class="dialog-lead" id="delete-incident-summary"></p>
+        <form method="dialog" class="dialog-footer">
+          <button value="cancel" class="btn btn-subtle" autofocus>Keep record</button>
+          <button value="delete" class="btn btn-danger" id="delete-confirm-btn">Delete permanently</button>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- ============================================================
+         DIALOG 5: ID Admin — Add / Edit Admin Credentials (Page 3)
+         ============================================================ -->
+    <dialog
+      id="idadmin-editor-dialog"
+      class="sheet-dialog compact-dialog"
+      closedby="any"
+      aria-labelledby="idadmin-editor-title"
+    >
+      <div class="sheet-drag-bar" aria-hidden="true"><span></span></div>
+      <div class="dialog-shell">
+        <header class="dialog-header">
+          <div class="dialog-header-copy">
+            <span class="mono-eyebrow" id="idadmin-editor-eyebrow">ASSIGN NEW ADMIN</span>
+            <h1 class="dialog-title" id="idadmin-editor-title">Add Outage Admin</h1>
+          </div>
+          <button
+            type="button"
+            class="close-icon-btn"
+            id="idadmin-editor-close-btn"
+            aria-label="Close admin account editor"
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </header>
+
+        <form id="idadmin-editor-form" class="compact-form" novalidate>
+          <input type="hidden" id="idadmin-original-id" name="originalId" value="" />
+          <input type="hidden" id="idadmin-original-type" name="originalType" value="" />
+
+          <fieldset class="form-fieldset" id="idadmin-account-type-fieldset">
+            <legend>Account role type</legend>
+            <div class="stage-picker" role="radiogroup" aria-label="Account role type" style="grid-template-columns: 1fr 1fr;">
+              <label class="stage-option">
+                <input type="radio" name="accountType" value="admin" checked />
+                <span>Outage Admin</span>
+              </label>
+              <label class="stage-option">
+                <input type="radio" name="accountType" value="id-admin" />
+                <span>ID Admin</span>
+              </label>
+            </div>
+            <span class="field-hint" id="idadmin-type-hint">
+              Outage Admins manage outages on Page 2. ID Admins can also provision &amp; manage Admin and ID Admin credentials.
+            </span>
+          </fieldset>
+
+          <div class="form-field">
+            <div class="label-row">
+              <label for="idadmin-assigned-id" id="idadmin-id-label">Assigned Admin ID</label>
+              <button type="button" class="text-mini-btn" id="idadmin-gen-id-btn">Auto-generate ID</button>
+            </div>
+            <span id="idadmin-id-hint" class="field-hint">
+              3–24 characters (letters, numbers, hyphen, or underscore). Used to sign in.
+            </span>
+            <input
+              type="text"
+              id="idadmin-assigned-id"
+              name="adminId"
+              required
+              pattern="[A-Za-z0-9_\-]{3,24}"
+              spellcheck="false"
+              autocorrect="off"
+              autocapitalize="characters"
+              autocomplete="off"
+              placeholder="e.g., ADM-105"
+              aria-describedby="idadmin-id-hint"
+              data-error="idadmin-id-error"
+              autofocus
+            />
+            <div id="idadmin-id-error" class="field-error">
+              <span role="img" aria-label="Error">!</span> Use 3–24 letters, numbers, hyphens, or underscores.
+            </div>
+          </div>
+
+          <div class="editor-two-col">
+            <div class="form-field">
+              <label for="idadmin-fullname">Full name</label>
+              <input
+                type="text"
+                id="idadmin-fullname"
+                name="fullName"
+                required
+                minlength="2"
+                maxlength="60"
+                autocomplete="name"
+                placeholder="e.g., Jordan Lee"
+                data-error="idadmin-name-error"
+              />
+              <div id="idadmin-name-error" class="field-error">
+                <span role="img" aria-label="Error">!</span> Enter the administrator's name.
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="idadmin-role">Team / Role</label>
+              <input
+                type="text"
+                id="idadmin-role"
+                name="role"
+                maxlength="50"
+                placeholder="e.g., Site Reliability"
+              />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <div class="label-row">
+              <label for="idadmin-password" id="idadmin-password-label">Assign password</label>
+              <button type="button" class="text-mini-btn" id="idadmin-gen-pw-btn">Generate strong password</button>
+            </div>
+            <span id="idadmin-pw-hint" class="field-hint">
+              Minimum 6 characters. Changes are logged to the ID Admin Google Sheet.
+            </span>
+            <div class="password-input-wrap">
+              <input
+                type="password"
+                id="idadmin-password"
+                name="password"
+                minlength="6"
+                maxlength="64"
+                autocomplete="new-password"
+                placeholder="Enter or generate password"
+                aria-describedby="idadmin-pw-hint"
+                data-error="idadmin-pw-error"
+              />
+              <button
+                type="button"
+                class="pw-toggle-btn"
+                id="idadmin-pw-toggle"
+                aria-label="Show password"
+              >
+                Show
+              </button>
+            </div>
+            <div id="idadmin-pw-error" class="field-error">
+              <span role="img" aria-label="Error">!</span> Password must be at least 6 characters.
+            </div>
+          </div>
+
+          <fieldset class="form-fieldset">
+            <legend>Account status</legend>
+            <div class="stage-picker" role="radiogroup" aria-label="Account status" style="grid-template-columns: 1fr 1fr;">
+              <label class="stage-option">
+                <input type="radio" name="status" value="active" checked />
+                <span>Active access</span>
+              </label>
+              <label class="stage-option">
+                <input type="radio" name="status" value="suspended" />
+                <span>Suspended</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="inline-form-alert" id="idadmin-form-server-error" role="alert" hidden></div>
+
+          <footer class="dialog-footer">
+            <button type="button" class="btn btn-ghost" id="idadmin-cancel-btn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="idadmin-submit-btn">
+              <span class="btn-label">Assign &amp; Log to Sheet</span>
+            </button>
+          </footer>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- ============================================================
+         DIALOG 6: ID Admin — Safe Remove Admin Confirmation (Page 3)
+         ============================================================ -->
+    <dialog
+      id="idadmin-delete-dialog"
+      class="sheet-dialog compact-dialog"
+      closedby="any"
+      aria-labelledby="idadmin-delete-title"
+    >
+      <div class="sheet-drag-bar" aria-hidden="true"><span></span></div>
+      <div class="dialog-shell">
+        <header class="dialog-header">
+          <div class="dialog-header-copy">
+            <span class="mono-eyebrow">REVOKE CREDENTIALS</span>
+            <h1 class="dialog-title" id="idadmin-delete-title">Remove admin account?</h1>
+          </div>
+        </header>
+        <p class="dialog-lead" id="idadmin-delete-summary"></p>
+        <form method="dialog" class="dialog-footer">
+          <button value="cancel" class="btn btn-subtle" autofocus>Keep admin</button>
+          <button value="delete" class="btn btn-danger" id="idadmin-delete-confirm-btn">Revoke &amp; Remove</button>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- Kinetic Toast Stack -->
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
