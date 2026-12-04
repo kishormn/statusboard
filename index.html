@@ -678,6 +678,80 @@
       </div>
     </dialog>
 
+    <!-- ============================================================
+         DIALOG 7: Connect Google Sheets Bridge (GitHub Pages Mode)
+         ============================================================ -->
+    <dialog
+      id="sheet-bridge-dialog"
+      class="sheet-dialog compact-dialog"
+      closedby="any"
+      aria-labelledby="sheet-bridge-title"
+    >
+      <div class="sheet-drag-bar" aria-hidden="true"><span></span></div>
+      <div class="dialog-shell">
+        <header class="dialog-header">
+          <div class="dialog-header-copy">
+            <span class="mono-eyebrow">GITHUB PAGES BRIDGE</span>
+            <h1 class="dialog-title" id="sheet-bridge-title">Connect Google Sheets</h1>
+          </div>
+          <button
+            type="button"
+            class="close-icon-btn"
+            id="sheet-bridge-close-btn"
+            aria-label="Close Google Sheets bridge setup"
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </header>
+
+        <p class="dialog-lead">
+          GitHub Pages is static hosting, so browsers need a free <strong>Google Apps Script Web App</strong> URL to append rows directly to both of your Google Sheets.
+        </p>
+
+        <ol class="bridge-steps">
+          <li>
+            Copy the pre-configured script below (already linked to your Outage &amp; ID Admin spreadsheets) and paste it into a new project at
+            <a href="https://script.google.com/home/start" target="_blank" rel="noopener noreferrer">script.google.com ↗</a>.
+            <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-subtle btn-sm" id="copy-apps-script-btn">
+                Copy Apps Script Code
+              </button>
+            </div>
+          </li>
+          <li>
+            Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong>, set <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>, then click <strong>Deploy</strong>.
+          </li>
+          <li>Paste the generated Web App URL (ending in <code>/exec</code>) below:</li>
+        </ol>
+
+        <form id="sheet-bridge-form" class="compact-form" novalidate>
+          <div class="form-field">
+            <label for="sheet-webhook-url">Google Apps Script Web App URL</label>
+            <input
+              type="url"
+              id="sheet-webhook-url"
+              name="webhookUrl"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              spellcheck="false"
+              autocomplete="off"
+              autofocus
+            />
+          </div>
+
+          <div class="inline-form-alert" id="sheet-bridge-error" role="alert" hidden></div>
+
+          <footer class="dialog-footer">
+            <button type="button" class="btn btn-ghost" id="sheet-bridge-clear-btn">Disconnect</button>
+            <button type="submit" class="btn btn-primary" id="sheet-bridge-save-btn">
+              Save &amp; Send Test Row
+            </button>
+          </footer>
+        </form>
+      </div>
+    </dialog>
+
     <!-- Kinetic Toast Stack -->
     <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
 

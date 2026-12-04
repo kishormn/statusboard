@@ -10,7 +10,15 @@ import {
 export class IdAdminPageView {
   constructor(
     container,
-    { onAddAccount, onEditAccount, onToggleStatus, onDeleteAccount, onGoAdminConsole, onToast }
+    {
+      onAddAccount,
+      onEditAccount,
+      onToggleStatus,
+      onDeleteAccount,
+      onGoAdminConsole,
+      onConfigureSheetBridge,
+      onToast,
+    }
   ) {
     this.container = container;
     this.callbacks = {
@@ -19,6 +27,7 @@ export class IdAdminPageView {
       onToggleStatus,
       onDeleteAccount,
       onGoAdminConsole,
+      onConfigureSheetBridge,
       onToast,
     };
     this.filter = 'all'; // 'all' | 'id-admin' | 'admin' | 'suspended'
@@ -56,6 +65,8 @@ export class IdAdminPageView {
 
     const idAdmin = outageStore.idAdminUser;
     const sheetUrl = outageStore.sheets.idAdminUrl;
+    const isStatic = outageStore.isStaticMode();
+    const isConnected = outageStore.isSheetConnected();
 
     this.container.innerHTML = `
       <section class="admin-hero" aria-labelledby="idadmin-page-title">
@@ -94,20 +105,39 @@ export class IdAdminPageView {
       <!-- Live ID Admin Google Sheet Connection Strip -->
       <section class="sheet-sync-bar" aria-label="ID Admin Google Sheet connection">
         <div class="sheet-sync-info">
-          <span class="sheet-badge sheet-badge-iam" aria-hidden="true">
+          <span class="sheet-badge sheet-badge-iam ${isConnected ? '' : 'sheet-badge-warn'}" aria-hidden="true">
             <svg viewBox="0 0 20 20" fill="none">
               <path d="M10 2.8L16 5.2V9.8C16 13.4 13.4 16.3 10 17.3C6.6 16.3 4 13.4 4 9.8V5.2L10 2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
               <path d="M7.6 10.2L9.3 11.9L12.8 8.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </span>
           <div>
-            <div class="sheet-sync-title">ID Admin Google Sheet Sync Active</div>
+            <div class="sheet-sync-title">
+              ${
+                isConnected
+                  ? isStatic
+                    ? 'Google Sheets Webhook Connected ✓'
+                    : 'ID Admin Google Sheet Sync Active'
+                  : 'GitHub Pages Mode — Connect Google Sheets Bridge'
+              }
+            </div>
             <div class="sheet-sync-sub" id="idadmin-sheet-count">
-              Connected to StatusBoard — ID Admin Log
+              ${
+                isConnected
+                  ? 'Connected to StatusBoard — ID Admin Log'
+                  : 'Static hosting needs a free Apps Script Web App URL to write rows to Google Sheets.'
+              }
             </div>
           </div>
         </div>
         <div class="sheet-sync-actions">
+          ${
+            isStatic
+              ? `<button type="button" class="btn ${isConnected ? 'btn-subtle' : 'btn-primary'} btn-sm" id="open-sheet-bridge-btn">
+                  ${isConnected ? 'Bridge Settings' : 'Connect Google Sheet'}
+                </button>`
+              : ''
+          }
           <button type="button" class="btn btn-subtle btn-sm" id="idadmin-test-admin-btn">
             Test in Admin Console &rarr;
           </button>
@@ -329,6 +359,11 @@ export class IdAdminPageView {
           return;
         }
 
+        if (e.target.closest('#open-sheet-bridge-btn')) {
+          this.callbacks.onConfigureSheetBridge?.();
+          return;
+        }
+
         if (e.target.closest('#idadmin-test-admin-btn')) {
           this.callbacks.onGoAdminConsole();
           return;
@@ -408,11 +443,16 @@ export class IdAdminPageView {
 
     const sheetSub = this.container.querySelector('#idadmin-sheet-count');
     if (sheetSub) {
-      const synced = auditLog.filter((e) => e.sheetSynced).length;
-      sheetSub.textContent =
-        auditLog.length > 0
-          ? `${synced}/${auditLog.length} credential changes synced to StatusBoard — ID Admin Log`
-          : 'Connected to StatusBoard — ID Admin Log · Ready to log next change';
+      if (!outageStore.isSheetConnected()) {
+        sheetSub.textContent =
+          'Static hosting needs a free Apps Script Web App URL to write rows to Google Sheets.';
+      } else {
+        const synced = auditLog.filter((e) => e.sheetSynced).length;
+        sheetSub.textContent =
+          auditLog.length > 0
+            ? `${synced}/${auditLog.length} credential changes synced to StatusBoard — ID Admin Log`
+            : 'Connected to StatusBoard — ID Admin Log · Ready to log next change';
+      }
     }
 
     const setTxt = (sel, val) => {

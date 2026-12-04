@@ -166,10 +166,12 @@ function createSeedOutages() {
 
 export function getConfiguredWebhookUrl() {
   try {
-    return localStorage.getItem(WEBHOOK_URL_KEY) || '';
+    const saved = localStorage.getItem(WEBHOOK_URL_KEY);
+    if (saved) return saved;
   } catch {
-    return '';
+    // ignore
   }
+  return import.meta.env.VITE_SHEETS_WEBHOOK_URL || '';
 }
 
 export function setConfiguredWebhookUrl(url) {
@@ -182,8 +184,14 @@ export function setConfiguredWebhookUrl(url) {
   }
 }
 
-async function sendToAppsScriptWebhook(sheetType, row) {
-  const url = getConfiguredWebhookUrl();
+export function isValidAppsScriptUrl(url) {
+  return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec(\?.*)?$/.test(
+    String(url || '').trim()
+  );
+}
+
+async function sendToAppsScriptWebhook(sheetType, row, overrideUrl = '') {
+  const url = (overrideUrl || getConfiguredWebhookUrl()).trim();
   if (!url) return { synced: false };
 
   try {
@@ -197,6 +205,38 @@ async function sendToAppsScriptWebhook(sheetType, row) {
   } catch {
     return { synced: false };
   }
+}
+
+export async function testAppsScriptWebhook(url) {
+  const clean = String(url || '').trim();
+  if (!isValidAppsScriptUrl(clean)) {
+    throw new Error(
+      'Please paste a valid Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec).'
+    );
+  }
+  const now = new Date().toISOString();
+  const res = await sendToAppsScriptWebhook(
+    'outage',
+    [
+      now,
+      `TEST-${Date.now().toString(36).toUpperCase()}`,
+      'CONNECTION_TEST',
+      'SYSTEM',
+      'GitHub Pages Webhook Verification',
+      'minor',
+      'monitoring',
+      'active',
+      'Google Sheets Bridge',
+      'Verified live logging from StatusBoard on GitHub Pages.',
+      'SYSTEM',
+      'StatusBoard Web App',
+    ],
+    clean
+  );
+  if (!res.synced) {
+    throw new Error('Could not reach the Google Apps Script URL. Check your network and try again.');
+  }
+  return true;
 }
 
 export class LocalFallbackEngine {

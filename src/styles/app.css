@@ -2649,3 +2649,42 @@ input[type='password'] {
   background: var(--sig-critical-bg);
   color: var(--sig-critical);
 }
+
+/* Google Sheets Bridge Setup Modal & Warning Badge */
+input[type='url'] {
+  width: 100%;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-raised);
+  padding: 10px 13px;
+  font-size: 0.9rem;
+  font-family: var(--font-mono);
+  color: var(--ink-primary);
+}
+
+.sheet-badge-warn {
+  background: var(--sig-minor-bg);
+  color: var(--sig-minor);
+}
+
+.bridge-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+.bridge-steps a {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.bridge-steps code {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  background: var(--bg-surface-muted);
+  padding: 1px 5px;
+  border-radius: 4px;
+}

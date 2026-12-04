@@ -21,6 +21,7 @@ export class AdminPageView {
       onStageChange,
       onResetDemo,
       onGoIdAdmin,
+      onConfigureSheetBridge,
       onToast,
     }
   ) {
@@ -35,6 +36,7 @@ export class AdminPageView {
       onStageChange,
       onResetDemo,
       onGoIdAdmin,
+      onConfigureSheetBridge,
       onToast,
     };
     this.filter = 'active';
@@ -73,6 +75,8 @@ export class AdminPageView {
 
     const admin = outageStore.adminUser;
     const sheetUrl = outageStore.sheets.outageAuditUrl;
+    const isStatic = outageStore.isStaticMode();
+    const isConnected = outageStore.isSheetConnected();
 
     this.container.innerHTML = `
       <section class="admin-hero" aria-labelledby="admin-page-title">
@@ -85,7 +89,7 @@ export class AdminPageView {
             </span>
           </div>
           <h1 id="admin-page-title">Manage Outages</h1>
-          <p>Every outage addition, status edit, stage update, and closure is automatically logged to Google Sheets.</p>
+          <p>Every outage addition, status edit, stage update, and closure is logged to your Outage Audit Log.</p>
         </div>
 
         <div class="admin-hero-actions">
@@ -105,22 +109,41 @@ export class AdminPageView {
       </section>
 
       <!-- Live Google Sheet Audit Connection Strip -->
-      <section class="sheet-sync-bar" aria-label="Google Sheets outage audit log connection">
+      <section class="sheet-sync-bar" id="admin-sheet-sync-bar" aria-label="Google Sheets outage audit log connection">
         <div class="sheet-sync-info">
-          <span class="sheet-badge" aria-hidden="true">
+          <span class="sheet-badge ${isConnected ? '' : 'sheet-badge-warn'}" id="admin-sheet-badge" aria-hidden="true">
             <svg viewBox="0 0 20 20" fill="none">
               <rect x="3" y="3" width="14" height="14" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
               <path d="M3 8H17M8.5 8V17" stroke="currentColor" stroke-width="1.5"/>
             </svg>
           </span>
           <div>
-            <div class="sheet-sync-title">Google Sheet Audit Logging Active</div>
+            <div class="sheet-sync-title" id="admin-sheet-title">
+              ${
+                isConnected
+                  ? isStatic
+                    ? 'Google Sheets Webhook Connected ✓'
+                    : 'Google Sheet Audit Logging Active'
+                  : 'GitHub Pages Mode — Connect Google Sheets Bridge'
+              }
+            </div>
             <div class="sheet-sync-sub" id="outage-sheet-count">
-              Connected to StatusBoard — Outage Audit Log
+              ${
+                isConnected
+                  ? 'Connected to StatusBoard — Outage Audit Log'
+                  : 'Static hosting needs a free Apps Script Web App URL to write rows to Google Sheets.'
+              }
             </div>
           </div>
         </div>
         <div class="sheet-sync-actions">
+          ${
+            isStatic
+              ? `<button type="button" class="btn ${isConnected ? 'btn-subtle' : 'btn-primary'} btn-sm" id="open-sheet-bridge-btn">
+                  ${isConnected ? 'Bridge Settings' : 'Connect Google Sheet'}
+                </button>`
+              : ''
+          }
           <button type="button" class="btn btn-subtle btn-sm" id="toggle-outage-audit-btn" aria-expanded="${this.auditOpen}">
             ${this.auditOpen ? 'Hide live log' : 'Show live log'}
           </button>
@@ -368,6 +391,11 @@ export class AdminPageView {
           return;
         }
 
+        if (e.target.closest('#open-sheet-bridge-btn')) {
+          this.callbacks.onConfigureSheetBridge?.();
+          return;
+        }
+
         if (e.target.closest('#admin-logout-btn')) {
           await outageStore.logoutAdmin();
           this.callbacks.onToast('Signed out of Admin Console');
@@ -463,11 +491,16 @@ export class AdminPageView {
 
     const sheetSub = this.container.querySelector('#outage-sheet-count');
     if (sheetSub) {
-      const syncedCount = auditLog.filter((e) => e.sheetSynced).length;
-      sheetSub.textContent =
-        auditLog.length > 0
-          ? `${syncedCount}/${auditLog.length} recent edits synced to StatusBoard — Outage Audit Log`
-          : 'Connected to StatusBoard — Outage Audit Log · Ready to log next update';
+      if (!outageStore.isSheetConnected()) {
+        sheetSub.textContent =
+          'Static hosting needs a free Apps Script Web App URL to write rows to Google Sheets.';
+      } else {
+        const syncedCount = auditLog.filter((e) => e.sheetSynced).length;
+        sheetSub.textContent =
+          auditLog.length > 0
+            ? `${syncedCount}/${auditLog.length} recent edits synced to StatusBoard — Outage Audit Log`
+            : 'Connected to StatusBoard — Outage Audit Log · Ready to log next update';
+      }
     }
 
     const setTxt = (sel, val) => {

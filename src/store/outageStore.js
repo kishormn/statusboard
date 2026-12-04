@@ -9,6 +9,7 @@ import {
   getConfiguredWebhookUrl,
   localFallback,
   setConfiguredWebhookUrl,
+  testAppsScriptWebhook,
 } from './localFallbackEngine.js';
 
 const SUBS_KEY = 'statusboard.subscriptions.v1';
@@ -124,6 +125,17 @@ class OutageStore {
   setWebhookUrl(url) {
     setConfiguredWebhookUrl(url);
     this.#notify({ source: 'config' });
+  }
+
+  isSheetConnected() {
+    if (this.mode === 'server') return true;
+    return Boolean(this.getWebhookUrl());
+  }
+
+  async testAndSaveWebhookUrl(url) {
+    await testAppsScriptWebhook(url);
+    this.setWebhookUrl(url);
+    return true;
   }
 
   async #detectBackend() {

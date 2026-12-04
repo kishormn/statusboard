@@ -1,17 +1,14 @@
 /**
  * StatusBoard — Google Apps Script Web App Bridge
  *
- * Optional 1-minute setup to enable live Google Sheets logging directly from
- * static GitHub Pages hosting (no Node server required):
- *
+ * Enables live Google Sheets logging directly from GitHub Pages (no Node server needed):
  * 1. Go to https://script.google.com -> New Project.
- * 2. Paste this entire file into Code.gs.
+ * 2. Replace everything in Code.gs with this script and click Save.
  * 3. Click Deploy -> New deployment -> Web app:
  *    - Execute as: Me
  *    - Who has access: Anyone
- * 4. Copy the Web App URL and save it in localStorage under
- *    `statusboard.sheets.webhook.v1` (or set OUTAGE_SHEET_WEBHOOK_URL /
- *    ID_ADMIN_SHEET_WEBHOOK_URL when running the Node backend).
+ * 4. Copy the Web App URL (ends in /exec) and paste it into the
+ *    "Connect Google Sheet" modal inside StatusBoard Admin / ID Admin Console.
  */
 
 const OUTAGE_SHEET_ID = '1ORONYAVDz4LA4b7RnEvYGlEEbavz8ZEgyUWV6HMojLg';
@@ -20,9 +17,16 @@ const OUTAGE_TAB = 'Outage_Updates_Log';
 const ID_ADMIN_SHEET_ID = '15MsbieqeqHly5pBai3WuTo5Bpmal7vo2JnHKnCynNjQ';
 const ID_ADMIN_TAB = 'ID_Admin_Audit_Log';
 
+function doGet() {
+  return ContentService.createTextOutput(
+    JSON.stringify({ ok: true, service: 'StatusBoard Google Sheets Bridge' })
+  ).setMimeType(ContentService.MimeType.JSON);
+}
+
 function doPost(e) {
   try {
-    const payload = JSON.parse(e.postData.contents || '{}');
+    const raw = (e && e.postData && e.postData.contents) || '{}';
+    const payload = JSON.parse(raw);
     const isIdAdmin = payload.sheetType === 'id-admin';
     const sheetId = isIdAdmin ? ID_ADMIN_SHEET_ID : OUTAGE_SHEET_ID;
     const tabName = payload.tabName || (isIdAdmin ? ID_ADMIN_TAB : OUTAGE_TAB);
@@ -30,7 +34,9 @@ function doPost(e) {
 
     const ss = SpreadsheetApp.openById(sheetId);
     const sheet = ss.getSheetByName(tabName) || ss.getSheets()[0];
-    sheet.appendRow(row);
+    if (row.length > 0) {
+      sheet.appendRow(row);
+    }
 
     return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(
       ContentService.MimeType.JSON

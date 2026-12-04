@@ -847,4 +847,11 @@ export class ModalsController {
     this.idAdminDeleteSummary.textContent = `Revoke ${label} credentials for ${existing.id} (${existing.fullName})? They will immediately lose access, and this revocation will be logged in the ID Admin Google Sheet.`;
     this.idAdminDeleteDialog.showModal();
   }
+
+  openSheetBridge() {
+    if (!this.sheetBridgeDialog) return;
+    this.sheetBridgeError.hidden = true;
+    this.sheetWebhookInput.value = outageStore.getWebhookUrl();
+    this.sheetBridgeDialog.showModal();
+  }
 }

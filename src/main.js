@@ -144,6 +144,8 @@ class StatusBoardApp {
         }
       } else if (meta?.source === 'auth' || meta?.source === 'id-auth') {
         this.#refreshCurrentView(false);
+      } else if (meta?.source === 'config') {
+        if (this.activeView?.render) this.activeView.render();
       }
     });
     this.#syncChromeIndicators();
@@ -297,6 +299,7 @@ class StatusBoardApp {
             }
           },
           onGoIdAdmin: () => this.navigate('id-admin'),
+          onConfigureSheetBridge: () => this.modals.openSheetBridge(),
           onToast: (msg) => this.showToast(msg),
         });
       } else {
@@ -319,6 +322,7 @@ class StatusBoardApp {
           },
           onDeleteAccount: (id, accountType) => this.modals.openDeleteAdmin(id, accountType),
           onGoAdminConsole: () => this.navigate('admin'),
+          onConfigureSheetBridge: () => this.modals.openSheetBridge(),
           onToast: (msg) => this.showToast(msg),
         });
       }
