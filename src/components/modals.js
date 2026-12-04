@@ -28,6 +28,39 @@ function generateStrongPassword(len = 12) {
   return chars.sort(() => Math.random() - 0.5).join('');
 }
 
+const APPS_SCRIPT_TEMPLATE = `const OUTAGE_SHEET_ID = '1ORONYAVDz4LA4b7RnEvYGlEEbavz8ZEgyUWV6HMojLg';
+const OUTAGE_TAB = 'Outage_Updates_Log';
+
+const ID_ADMIN_SHEET_ID = '15MsbieqeqHly5pBai3WuTo5Bpmal7vo2JnHKnCynNjQ';
+const ID_ADMIN_TAB = 'ID_Admin_Audit_Log';
+
+function doGet() {
+  return ContentService.createTextOutput(
+    JSON.stringify({ ok: true, service: 'StatusBoard Google Sheets Bridge' })
+  ).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) || '{}';
+    const payload = JSON.parse(raw);
+    const isIdAdmin = payload.sheetType === 'id-admin';
+    const sheetId = isIdAdmin ? ID_ADMIN_SHEET_ID : OUTAGE_SHEET_ID;
+    const tabName = payload.tabName || (isIdAdmin ? ID_ADMIN_TAB : OUTAGE_TAB);
+    const row = Array.isArray(payload.row) ? payload.row : [];
+
+    const ss = SpreadsheetApp.openById(sheetId);
+    const sheet = ss.getSheetByName(tabName) || ss.getSheets()[0];
+    if (row.length > 0) sheet.appendRow(row);
+
+    return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
 export class ModalsController {
   constructor({ onToast, onStoreMutated }) {
     this.onToast = onToast;
@@ -91,6 +124,13 @@ export class ModalsController {
     this.idAdminDeleteSummary = document.getElementById('idadmin-delete-summary');
     this.pendingDeleteAdminId = null;
     this.pendingDeleteAdminType = 'admin';
+
+    // Dialog 7: Google Sheets Bridge (GitHub Pages Static Mode)
+    this.sheetBridgeDialog = document.getElementById('sheet-bridge-dialog');
+    this.sheetBridgeForm = document.getElementById('sheet-bridge-form');
+    this.sheetWebhookInput = document.getElementById('sheet-webhook-url');
+    this.sheetBridgeError = document.getElementById('sheet-bridge-error');
+    this.sheetBridgeSaveBtn = document.getElementById('sheet-bridge-save-btn');
 
     this.#bindDialogs();
   }
@@ -503,6 +543,63 @@ export class ModalsController {
 
     this._syncAccountTypeLabels = syncAccountTypeLabels;
     this._generateNextIdForType = generateNextIdForType;
+
+    // --- Dialog 7: Google Sheets Bridge (GitHub Pages Static Mode) ---
+    if (this.sheetBridgeDialog) {
+      const closeBridge = () => closeTopLayerDialog(this.sheetBridgeDialog);
+      this.sheetBridgeDialog.addEventListener('cancel', (e) => {
+        e.preventDefault();
+        closeBridge();
+      });
+      setupDialogLightDismissFallback(this.sheetBridgeDialog, closeBridge);
+      setupSheetSwipeToDismiss(this.sheetBridgeDialog, closeBridge);
+
+      document.getElementById('sheet-bridge-close-btn')?.addEventListener('click', closeBridge);
+
+      document.getElementById('copy-apps-script-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        try {
+          await navigator.clipboard.writeText(APPS_SCRIPT_TEMPLATE);
+          btn.textContent = 'Copied Apps Script ✓';
+          this.onToast('Copied Code.gs to clipboard — paste into script.google.com');
+          setTimeout(() => {
+            btn.textContent = 'Copy Apps Script Code';
+          }, 2200);
+        } catch {
+          this.onToast('Copy failed — you can copy google-apps-script/Code.gs from the repo');
+        }
+      });
+
+      document.getElementById('sheet-bridge-clear-btn')?.addEventListener('click', () => {
+        outageStore.setWebhookUrl('');
+        this.sheetWebhookInput.value = '';
+        this.sheetBridgeError.hidden = true;
+        closeBridge();
+        this.onToast('Disconnected Google Sheets webhook');
+        this.onStoreMutated();
+      });
+
+      this.sheetBridgeForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        this.sheetBridgeError.hidden = true;
+        const url = this.sheetWebhookInput.value.trim();
+        const prevText = this.sheetBridgeSaveBtn.textContent;
+        this.sheetBridgeSaveBtn.disabled = true;
+        this.sheetBridgeSaveBtn.textContent = 'Sending test row...';
+        try {
+          await outageStore.testAndSaveWebhookUrl(url);
+          closeBridge();
+          this.onToast('Google Sheets connected ✓ Sent test row to Outage Audit Log');
+          this.onStoreMutated();
+        } catch (err) {
+          this.sheetBridgeError.textContent = err.message || 'Could not connect webhook URL.';
+          this.sheetBridgeError.hidden = false;
+        } finally {
+          this.sheetBridgeSaveBtn.disabled = false;
+          this.sheetBridgeSaveBtn.textContent = prevText;
+        }
+      });
+    }
   }
 
   /* ========================================================================
